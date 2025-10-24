@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crypto Matching Engine</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #0f172a 100%);
+            color: #e2e8f0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(15, 23, 42, 0.7);
+            border-radius: 12px;
+            border: 1px solid #334155;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            color: #fbbf24;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #93c5fd;
+            font-size: 1.1em;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: rgba(30, 41, 59, 0.8);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #475569;
+            backdrop-filter: blur(10px);
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #94a3b8;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #fbbf24;
+        }
+
+        .bbo-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .bbo-card {
+            padding: 30px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .bbo-bid {
+            background: rgba(34, 197, 94, 0.1);
+            border: 2px solid #22c55e;
+        }
+
+        .bbo-ask {
+            background: rgba(239, 68, 68, 0.1);
+            border: 2px solid #ef4444;
+        }
+
+        .bbo-label {
+            font-size: 0.9em;
+            margin-bottom: 10px;
+            opacity: 0.8;
+        }
+
+        .bbo-price {
+            font-size: 2.5em;
+            font-weight: bold;
+        }
+
+        .bbo-bid .bbo-price {
+            color: #22c55e;
+        }
+
+        .bbo-ask .bbo-price {
+            color: #ef4444;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .panel {
+            background: rgba(30, 41, 59, 0.8);
+            padding: 25px;
+            border-radius: 12px;
+            border: 1px solid #475569;
+            backdrop-filter: blur(10px);
+        }
+
+        .panel-title {
+            font-size: 1.4em;
+            margin-bottom: 20px;
+            color: #93c5fd;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .order-form {
+            display: grid;
+            gap: 15px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            margin-bottom: 5px;
+            color: #cbd5e1;
+            font-size: 0.9em;
+        }
+
+        input, select {
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #475569;
+            background: rgba(15, 23, 42, 0.8);
+            color: #e2e8f0;
+            font-size: 1em;
+        }
+
+        button {
+            padding: 15px;
+            border-radius: 8px;
+            border: none;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-submit {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+        }
+
+        .btn-submit:hover {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            transform: translateY(-2px);
+        }
+
+        .orderbook-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .orderbook-header {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            padding: 10px;
+            font-size: 0.9em;
+            color: #94a3b8;
+            border-bottom: 1px solid #475569;
+        }
+
+        .orderbook-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            padding: 8px 10px;
+            font-size: 0.95em;
+            border-bottom: 1px solid rgba(71, 85, 105, 0.3);
+        }
+
+        .orderbook-row.ask {
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        .orderbook-row.bid {
+            background: rgba(34, 197, 94, 0.1);
+        }
+
+        .price-ask {
+            color: #ef4444;
+            font-weight: bold;
+        }
+
+        .price-bid {
+            color: #22c55e;
+            font-weight: bold;
+        }
+
+        .spread-divider {
+            text-align: center;
+            padding: 15px;
+            font-weight: bold;
+            color: #fbbf24;
+            border: 2px dashed #475569;
+            margin: 10px 0;
+        }
+
+        .trade-item {
+            padding: 12px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid #475569;
+        }
+
+        .trade-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 0.9em;
+        }
+
+        .trade-side-buy {
+            color: #22c55e;
+            font-weight: bold;
+        }
+
+        .trade-side-sell {
+            color: #ef4444;
+            font-weight: bold;
+        }
+
+        .trade-details {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.95em;
+            color: #cbd5e1;
+        }
+
+        .log-entry {
+            padding: 8px;
+            margin-bottom: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            background: rgba(15, 23, 42, 0.6);
+            border-left: 3px solid #3b82f6;
+            border-radius: 4px;
+        }
+
+        .log-time {
+            color: #3b82f6;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #64748b;
+        }
+
+        @media (max-width: 1024px) {
+            .main-grid, .bbo-section {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>⚡ Crypto Matching Engine</h1>
+            <p class="subtitle">REG NMS-Inspired Price-Time Priority Engine</p>
+        </header>
+
+        <!-- Stats -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">📊 Total Trades</div>
+                <div class="stat-value" id="totalTrades">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">💰 Volume (BTC)</div>
+                <div class="stat-value" id="volume">0.0000</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">📋 Orders Processed</div>
+                <div class="stat-value" id="ordersProcessed">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">📈 Spread</div>
+                <div class="stat-value" id="spread">$--</div>
+            </div>
+        </div>
+
+        <!-- BBO -->
+        <div class="bbo-section">
+            <div class="bbo-card bbo-bid">
+                <div class="bbo-label">BEST BID</div>
+                <div class="bbo-price" id="bestBid">$--</div>
+            </div>
+            <div class="bbo-card bbo-ask">
+                <div class="bbo-label">BEST ASK</div>
+                <div class="bbo-price" id="bestAsk">$--</div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-grid">
+            <!-- Order Form -->
+            <div class="panel">
+                <h2 class="panel-title">📝 Submit Order</h2>
+                <form class="order-form" id="orderForm">
+                    <div class="form-group">
+                        <label>Order Type</label>
+                        <select id="orderType">
+                            <option value="market">Market</option>
+                            <option value="limit" selected>Limit</option>
+                            <option value="ioc">IOC (Immediate-Or-Cancel)</option>
+                            <option value="fok">FOK (Fill-Or-Kill)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Side</label>
+                        <select id="side">
+                            <option value="buy">Buy</option>
+                            <option value="sell">Sell</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Quantity (BTC)</label>
+                        <input type="number" id="quantity" step="0.0001" value="1.0" min="0.0001" required>
+                    </div>
+                    <div class="form-group" id="priceGroup">
+                        <label>Price (USDT)</label>
+                        <input type="number" id="price" step="0.01" value="42000.00" min="0.01">
+                    </div>
+                    <button type="submit" class="btn-submit">Submit Order</button>
+                </form>
+            </div>
+
+            <!-- Order Book -->
+            <div class="panel">
+                <h2 class="panel-title">📚 Order Book (L2)</h2>
+                <div class="orderbook-header">
+                    <div>Price</div>
+                    <div style="text-align: right;">Quantity</div>
+                </div>
+                <div id="orderBookAsks"></div>
+                <div class="spread-divider" id="spreadDiv">SPREAD: $--</div>
+                <div id="orderBookBids"></div>
+            </div>
+        </div>
+
+        <!-- Bottom Section -->
+        <div class="main-grid">
+            <!-- Recent Trades -->
+            <div class="panel">
+                <h2 class="panel-title">🔄 Recent Trades</h2>
+                <div id="tradesList">
+                    <div class="empty-state">No trades yet. Submit an order to start trading.</div>
+                </div>
+            </div>
+
+            <!-- Activity Log -->
+            <div class="panel">
+                <h2 class="panel-title">📋 Activity Log</h2>
+                <div id="activityLog">
+                    <div class="empty-state">No activity yet</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Matching Engine Implementation
+        class OrderBook {
+            constructor() {
+                this.bids = new Map();
+                this.asks = new Map();
+                this.orders = new Map();
+                this.nextOrderId = 1;
+                this.nextTradeId = 1;
+                this.trades = [];
+            }
+
+            addOrder(order) {
+                const orderId = `ORD-${this.nextOrderId++}`;
+                const timestamp = new Date().toISOString();
+                const fullOrder = { ...order, orderId, timestamp, remaining: order.quantity };
+                
+                this.orders.set(orderId, fullOrder);
+                
+                if (order.orderType === 'limit') {
+                    const book = order.side === 'buy' ? this.bids : this.asks;
+                    if (!book.has(order.price)) {
+                        book.set(order.price, []);
+                    }
+                    book.get(order.price).push({
+                        orderId,
+                        quantity: order.quantity,
+                        timestamp
+                    });
+                }
+                
+                return { orderId, fullOrder };
+            }
+
+            getBBO() {
+                const bestBid = this.bids.size > 0 ? Math.max(...Array.from(this.bids.keys())) : null;
+                const bestAsk = this.asks.size > 0 ? Math.min(...Array.from(this.asks.keys())) : null;
+                const spread = (bestBid && bestAsk) ? (bestAsk - bestBid).toFixed(2) : null;
+                return { bestBid, bestAsk, spread };
+            }
+
+            getBookDepth(levels = 10) {
+                const bidPrices = Array.from(this.bids.keys()).sort((a, b) => b - a).slice(0, levels);
+                const askPrices = Array.from(this.asks.keys()).sort((a, b) => a - b).slice(0, levels);
+                
+                const bids = bidPrices.map(price => {
+                    const totalQty = this.bids.get(price).reduce((sum, o) => sum + o.quantity, 0);
+                    return [price.toFixed(2), totalQty.toFixed(4)];
+                });
+                
+                const asks = askPrices.map(price => {
+                    const totalQty = this.asks.get(price).reduce((sum, o) => sum + o.quantity, 0);
+                    return [price.toFixed(2), totalQty.toFixed(4)];
+                });
+                
+                return { bids, asks };
+            }
+
+            matchOrder(incomingOrder) {
+                const executions = [];
+                let remaining = incomingOrder.quantity;
+                
+                const oppositeBook = incomingOrder.side === 'buy' ? this.asks : this.bids;
+                const priceComparator = incomingOrder.side === 'buy'
+                    ? (orderPrice, limitPrice) => limitPrice === undefined || orderPrice <= limitPrice
+                    : (orderPrice, limitPrice) => limitPrice === undefined || orderPrice >= limitPrice;
+                
+                const sortedPrices = Array.from(oppositeBook.keys()).sort((a, b) => 
+                    incomingOrder.side === 'buy' ? a - b : b - a
+                );
+                
+                for (const price of sortedPrices) {
+                    if (remaining <= 0) break;
+                    if (!priceComparator(price, incomingOrder.price)) break;
+                    
+                    const ordersAtPrice = oppositeBook.get(price);
+                    
+                    for (let i = 0; i < ordersAtPrice.length && remaining > 0; i++) {
+                        const restingOrder = ordersAtPrice[i];
+                        const fillQty = Math.min(remaining, restingOrder.quantity);
+                        
+                        const trade = {
+                            tradeId: `TRD-${this.nextTradeId++}`,
+                            timestamp: new Date().toISOString(),
+                            symbol: incomingOrder.symbol,
+                            price: price.toFixed(2),
+                            quantity: fillQty.toFixed(4),
+                            aggressorSide: incomingOrder.side,
+                            makerOrderId: restingOrder.orderId,
+                            takerOrderId: incomingOrder.orderId
+                        };
+                        
+                        executions.push(trade);
+                        this.trades.push(trade);
+                        
+                        remaining -= fillQty;
+                        restingOrder.quantity -= fillQty;
+                        
+                        if (restingOrder.quantity <= 0) {
+                            this.orders.delete(restingOrder.orderId);
+                        }
+                    }
+                    
+                    oppositeBook.set(price, ordersAtPrice.filter(o => o.quantity > 0));
+                    if (oppositeBook.get(price).length === 0) {
+                        oppositeBook.delete(price);
+                    }
+                }
+                
+                return { executions, remaining };
+            }
+
+            processOrder(order) {
+                const { orderId, fullOrder } = this.addOrder(order);
+                const executions = [];
+                
+                if (order.orderType === 'market' || order.orderType === 'ioc' || order.orderType === 'fok') {
+                    const { executions: trades, remaining } = this.matchOrder({ ...fullOrder, orderId });
+                    executions.push(...trades);
+                    
+                    if (order.orderType === 'fok' && remaining > 0) {
+                        return { orderId, executions: [], status: 'rejected', reason: 'FOK order cannot be fully filled' };
+                    }
+                    
+                    return { orderId, executions, status: 'filled', remaining };
+                } else {
+                    const { executions: trades, remaining } = this.matchOrder({ ...fullOrder, orderId });
+                    executions.push(...trades);
+                    
+                    return { orderId, executions, status: remaining > 0 ? 'partial' : 'filled', remaining };
+                }
+            }
+        }
+
+        // UI Controller
+        const engine = new OrderBook();
+        let stats = { totalTrades: 0, volume: 0, ordersProcessed: 0 };
+
+        // Initialize with some orders
+        function initializeOrders() {
+            const initOrders = [
+                { symbol: 'BTC-USDT', orderType: 'limit', side: 'buy', quantity: 0.5, price: 42000 },
+                { symbol: 'BTC-USDT', orderType: 'limit', side: 'buy', quantity: 1.2, price: 41950 },
+                { symbol: 'BTC-USDT', orderType: 'limit', side: 'buy', quantity: 0.8, price: 41900 },
+                { symbol: 'BTC-USDT', orderType: 'limit', side: 'sell', quantity: 0.6, price: 42100 },
+                { symbol: 'BTC-USDT', orderType: 'limit', side: 'sell', quantity: 1.0, price: 42150 },
+                { symbol: 'BTC-USDT', orderType: 'limit', side: 'sell', quantity: 0.9, price: 42200 },
+            ];
+            
+            initOrders.forEach(order => engine.processOrder(order));
+            updateUI();
+        }
+
+        function updateUI() {
+            updateBBO();
+            updateOrderBook();
+            updateStats();
+        }
+
+        function updateBBO() {
+            const bbo = engine.getBBO();
+            document.getElementById('bestBid').textContent = bbo.bestBid ? `$${bbo.bestBid.toFixed(2)}` : '$--';
+            document.getElementById('bestAsk').textContent = bbo.bestAsk ? `$${bbo.bestAsk.toFixed(2)}` : '$--';
+            document.getElementById('spread').textContent = bbo.spread ? `$${bbo.spread}` : '$--';
+            document.getElementById('spreadDiv').textContent = `SPREAD: ${bbo.spread ? '$' + bbo.spread : '--'}`;
+        }
+
+        function updateOrderBook() {
+            const depth = engine.getBookDepth(5);
+            
+            // Update asks (reverse order)
+            const asksHtml = depth.asks.slice().reverse().map(ask => `
+                <div class="orderbook-row ask">
+                    <div class="price-ask">$${ask[0]}</div>
+                    <div style="text-align: right;">${ask[1]}</div>
+                </div>
+            `).join('');
+            document.getElementById('orderBookAsks').innerHTML = asksHtml || '<div class="empty-state">No asks</div>';
+            
+            // Update bids
+            const bidsHtml = depth.bids.map(bid => `
+                <div class="orderbook-row bid">
+                    <div class="price-bid">$${bid[0]}</div>
+                    <div style="text-align: right;">${bid[1]}</div>
+                </div>
+            `).join('');
+            document.getElementById('orderBookBids').innerHTML = bidsHtml || '<div class="empty-state">No bids</div>';
+        }
+
+        function updateTrades() {
+            const recentTrades = engine.trades.slice(-10).reverse();
+            
+            if (recentTrades.length === 0) {
+                document.getElementById('tradesList').innerHTML = '<div class="empty-state">No trades yet</div>';
+                return;
+            }
+            
+            const tradesHtml = recentTrades.map(trade => {
+                const time = new Date(trade.timestamp).toLocaleTimeString();
+                const sideClass = trade.aggressorSide === 'buy' ? 'trade-side-buy' : 'trade-side-sell';
+                return `
+                    <div class="trade-item">
+                        <div class="trade-header">
+                            <span class="${sideClass}">${trade.aggressorSide.toUpperCase()}</span>
+                            <span style="color: #94a3b8;">${time}</span>
+                        </div>
+                        <div class="trade-details">
+                            <span>$${trade.price}</span>
+                            <span>${trade.quantity} BTC</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            document.getElementById('tradesList').innerHTML = tradesHtml;
+        }
+
+        function updateStats() {
+            document.getElementById('totalTrades').textContent = stats.totalTrades;
+            document.getElementById('volume').textContent = stats.volume.toFixed(4);
+            document.getElementById('ordersProcessed').textContent = stats.ordersProcessed;
+        }
+
+        function addLog(message) {
+            const time = new Date().toLocaleTimeString();
+            const logHtml = `
+                <div class="log-entry">
+                    <span class="log-time">[${time}]</span> ${message}
+                </div>
+            `;
+            
+            const logContainer = document.getElementById('activityLog');
+            if (logContainer.querySelector('.empty-state')) {
+                logContainer.innerHTML = '';
+            }
+            logContainer.insertAdjacentHTML('afterbegin', logHtml);
+            
+            // Keep only last 20 entries
+            const entries = logContainer.querySelectorAll('.log-entry');
+            if (entries.length > 20) {
+                entries[entries.length - 1].remove();
+            }
+        }
+
+        // Form submission
+        document.getElementById('orderForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const orderType = document.getElementById('orderType').value;
+            const side = document.getElementById('side').value;
+            const quantity = parseFloat(document.getElementById('quantity').value);
+            const price = orderType === 'market' ? undefined : parseFloat(document.getElementById('price').value);
+            
+            const order = {
+                symbol: 'BTC-USDT',
+                orderType,
+                side,
+                quantity,
+                price
+            };
+            
+            const result = engine.processOrder(order);
+            
+            stats.ordersProcessed++;
+            if (result.executions.length > 0) {
+                stats.totalTrades += result.executions.length;
+                stats.volume += result.executions.reduce((sum, t) => sum + parseFloat(t.quantity), 0);
+            }
+            
+            addLog(`${orderType.toUpperCase()} ${side.toUpperCase()} ${quantity} @ ${price || 'MARKET'} - ${result.status}`);
+            
+            updateUI();
+            updateTrades();
+        });
+
+        // Toggle price field based on order type
+        document.getElementById('orderType').addEventListener('change', (e) => {
+            const priceGroup = document.getElementById('priceGroup');
+            priceGroup.style.display = e.target.value === 'market' ? 'none' : 'block';
+        });
+
+        // Initialize
+        initializeOrders();
+    </script>
+</body>
+</html>
